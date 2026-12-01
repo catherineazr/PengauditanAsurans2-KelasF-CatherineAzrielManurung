@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diorama 3D Siklus Audit — PT Logistik Nusantara Utama (2023)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #12171f;
+      color: #e6edf5;
+      overflow: hidden;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    /* Header HUD */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: rgba(18, 23, 31, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px 16px;
+      max-width: 420px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-top h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #facc15;
+      letter-spacing: 0.3px;
+    }
+    .hud-top p {
+      font-size: 12px;
+      color: #9fb0c7;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    /* Zone Navigation Bar */
+    .nav-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      background: rgba(18, 23, 31, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 12px;
+      border-radius: 999px;
+      z-index: 10;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .nav-btn {
+      background: #232d3b;
+      color: #d8e2ef;
+      border: 1px solid #364559;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover { background: #334155; color: #fff; }
+    .nav-btn.active {
+      background: #facc15;
+      color: #111827;
+      border-color: #facc15;
+    }
+    /* Detail Inspector Panel */
+    .info-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 330px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      background: rgba(18, 23, 31, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .badge-info { background: #1e3a5f; color: #93c5fd; }
+    .badge-alert { background: #7f1d1d; color: #fca5a5; }
+    .badge-final { background: #713f12; color: #fde047; }
+    .info-panel h2 {
+      font-size: 16px;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .info-panel p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .info-list {
+      list-style: none;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 10px;
+    }
+    .info-list li {
+      margin-bottom: 7px;
+      padding-left: 12px;
+      position: relative;
+      line-height: 1.4;
+    }
+    .info-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #facc15;
+    }
+    .hint {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 10px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top">
+    <h1>Diorama 3D Siklus Audit vs Siklus Akuntansi</h1>
+    <p>Audit Siklus Penjualan &amp; Penagihan — <strong>PT Logistik Nusantara Utama (2023)</strong> oleh <strong>KAP Reza &amp; Rekan</strong></p>
+  </div>
+
+  <div class="info-panel" id="info-panel">
+    <span class="badge badge-info" id="panel-badge">Overview Diorama</span>
+    <h2 id="panel-title">Alur Mundur Siklus Audit</h2>
+    <p id="panel-desc">
+      Berbeda dengan siklus akuntansi yang bergerak maju dari transaksi ke laporan, auditor menelusuri mundur dari <strong>Laporan Keuangan (Rp18.500 juta)</strong> menuju dokumen transaksi, membedah temuan, hingga menghasilkan <strong>Rp18.255 juta</strong> per audit.
+    </p>
+    <ul class="info-list" id="panel-list">
+      <li>Klik tombol zona di bawah untuk mengarahkan kamera.</li>
+      <li>Klik objek dokumen/kartu di layar 3D untuk memeriksa detail temuan.</li>
+      <li>Seret mouse untuk memutar, gulir untuk zoom.</li>
+    </ul>
+    <div class="hint">Tip: Sorot lampu merah di Zona 3 menandai 4 sampel bermasalah.</div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn active" onclick="focusZone('overview', this)">Overview</button>
+    <button class="nav-btn" onclick="focusZone('zona1', this)">1. Titik Awal</button>
+    <button class="nav-btn" onclick="focusZone('zona2', this)">2. Meja KKP</button>
+    <button class="nav-btn" onclick="focusZone('zona3', this)">3. Temuan Audit</button>
+    <button class="nav-btn" onclick="focusZone('zona4', this)">4. AJE &amp; Output</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    // === 1. SCENE, CAMERA, RENDERER ===
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141a23);
+    scene.fog = new THREE.FogExp2(0x141a23, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 18, 26);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    controls.minDistance = 6;
+    controls.maxDistance = 48;
+
+    // === 2. LIGHTING ===
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.1);
+    dirLight.position.set(12, 24, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 65;
+    const d = 22;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.4);
+    rimLight.position.set(-18, 10, -14);
+    scene.add(rimLight);
+
+    // === 3. HELPER: CANVAS TEXTURE GENERATOR ===
+    function makePaperTexture(bgColor, title, lines, accentColor = '#1e293b', stampText = null) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 640;
+      const ctx = canvas.getContext('2d');
+
+      // Base paper
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 640);
+
+      // Border
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(12, 12, 488, 616);
+
+      // Header bar
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(28, 30, 456, 74);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px Segoe UI, sans-serif';
+      ctx.fillText(title, 44, 77);
+
+      // Body lines
+      ctx.fillStyle = '#1e293b';
+      let y = 155;
+      lines.forEach((line) => {
+        if (line.highlight) {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(32, y - 30, 448, 42);
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 25px Segoe UI, sans-serif';
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.font = '22px Segoe UI, sans-serif';
+        }
+        ctx.fillText(line.text, 40, y);
+        y += 52;
+      });
+
+      // Decorative ledger lines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      for (let ly = y + 10; ly < 580; ly += 36) {
+        ctx.beginPath();
+        ctx.moveTo(36, ly);
+        ctx.lineTo(476, ly);
+        ctx.stroke();
+      }
+
+      // Optional Red Stamp
+      if (stampText) {
+        ctx.save();
+        ctx.translate(256, 470);
+        ctx.rotate(-0.18);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(-190, -40, 380, 80);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
+        ctx.fillRect(-190, -40, 380, 80);
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 28px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(stampText, 0, 10);
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // === 4. BASE SLATE BOARD ===
+    const boardGeo = new THREE.BoxGeometry(38, 0.8, 16);
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0x222b38, roughness: 0.85, metalness: 0.1 });
+    const board = new THREE.Mesh(boardGeo, boardMat);
+    board.position.y = -0.4;
+    board.receiveShadow = true;
+    scene.add(board);
+
+    // Zone pads
+    const zoneCoords = [-13.5, -4.5, 4.5, 13.5];
+    zoneCoords.forEach((zx, idx) => {
+      const padGeo = new THREE.BoxGeometry(7.8, 0.08, 13.5);
+      const padMat = new THREE.MeshStandardMaterial({
+        color: idx === 2 ? 0x2f2127 : 0x293444,
+        roughness: 0.9
+      });
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.position.set(zx, 0.04, 0);
+      pad.receiveShadow = true;
+      scene.add(pad);
+    });
+
+    // Interactive registry
+    const interactiveObjects = [];
+    function registerInteractive(mesh, data) {
+      mesh.userData = data;
+      interactiveObjects.push(mesh);
+    }
+
+    function createDocMesh(w, h, d, texture, x, y, z, rotY = 0) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+      const topMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.55 });
+      const mats = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+      const mesh = new THREE.Mesh(geo, mats);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    // === 5. ZONA 1: TITIK AWAL (x = -13.5) ===
+    const texLapKeu = makePaperTexture('#f8fafc', 'LAPORAN KEUANGAN', [
+      { text: 'PT Logistik Nusantara Utama' },
+      { text: 'Tahun Buku 2023 (Unaudited)' },
+      { text: 'Penjualan Bersih:', highlight: false },
+      { text: 'Rp18.500 Juta', highlight: true }
+    ], '#0f172a');
+    const lapKeu = createDocMesh(3.4, 0.55, 4.4, texLapKeu, -14.8, 0.35, -3.2, 0.08);
+    registerInteractive(lapKeu, {
+      badge: 'Zona 1 — Titik Awal',
+      badgeClass: 'badge-info',
+      title: 'Laporan Keuangan (Unaudited)',
+      desc: 'Titik mula penelusuran auditor KAP Reza & Rekan sebelum melakukan pengujian mundur ke catatan akuntansi.',
+      items: [
+        'Saldo awal Penjualan Bersih: Rp18.500 juta.',
+        'Ditelusuri mundur menuju Buku Besar (General Ledger).'
+      ]
+    });
+
+    const texLedger = makePaperTexture('#f1f5f9', 'BUKU BESAR (LEDGER)', [
+      { text: 'Akun: Pendapatan Penjualan' },
+      { text: 'Periode: Jan - Des 2023' },
+      { text: 'Total Kredit: Rp18.500 Juta', highlight: true },
+      { text: 'Ref: Buku Pembantu Piutang' }
+    ], '#1e3a8a');
+    const ledger = createDocMesh(3.2, 0.45, 4.0, texLedger, -12.6, 0.3, 0.8, -0.06);
+    registerInteractive(ledger, {
+      badge: 'Zona 1 — Buku Besar',
+      badgeClass: 'badge-info',
+      title: 'Buku Besar (General Ledger)',
+      desc: 'Menghubungkan angka agregat Laporan Keuangan dengan rincian transaksi per pelanggan.',
+      items: [
+        'Merangkum posting penjualan bulanan tahun 2023.',
+        'Bercabang ke Buku Pembantu (Sub-Ledger) untuk pemilihan sampel.'
+      ]
+    });
+
+    const texSubLedger = makePaperTexture('#f8fafc', 'BUKU PEMBANTU', [
+      { text: 'Sub-Ledger Penjualan & Piutang' },
+      { text: 'Daftar Pelanggan & Faktur' },
+      { text: 'Populasi Pengujian KKP', highlight: true }
+    ], '#334155');
+    const subLedger = createDocMesh(3.0, 0.3, 3.6, texSubLedger, -14.3, 0.22, 4.2, 0.05);
+    registerInteractive(subLedger, {
+      badge: 'Zona 1 — Sub-Ledger',
+      badgeClass: 'badge-info',
+      title: 'Buku Pembantu (Sub-Ledger)',
+      desc: 'Menyajikan rincian transaksi per nomor faktur yang menjadi dasar penarikan sampel auditor.',
+      items: [
+        'Menjadi jembatan langsung dari Zona 1 menuju Meja KKP di Zona 2.'
+      ]
+    });
+
+    // === 6. ZONA 2: MEJA PEMERIKSAAN KKP (x = -4.5) ===
+    const texKKP = makePaperTexture('#fefce8', 'KKP (TOC & STOT)', [
+      { text: 'Kertas Kerja Pemeriksaan' },
+      { text: 'Pengujian Sampel: S-01 s.d S-06', highlight: true },
+      { text: 'Uji Silang: Faktur vs Surat Jalan' },
+      { text: 'Status: 4 Sampel Bermasalah' }
+    ], '#854d0e');
+    const kkpMesh = createDocMesh(4.4, 0.2, 5.2, texKKP, -4.5, 0.18, -2.8, 0);
+    registerInteractive(kkpMesh, {
+      badge: 'Zona 2 — Meja Pemeriksaan',
+      badgeClass: 'badge-info',
+      title: 'Kertas Kerja Pemeriksaan (KKP)',
+      desc: 'Pusat pengujian Test of Controls (TOC) dan Substantive Test of Transactions (STOT) oleh KAP Reza & Rekan.',
+      items: [
+        'Membedah 6 sampel transaksi penjualan: S-01 hingga S-06.',
+        'Setiap sampel dicocokkan antara Faktur Penjualan dan Surat Jalan (Bill of Lading).'
+      ]
+    });
+
+    // 6 Sample Cards (S-01 to S-06)
+    const sampleLabels = [
+      { id: 'S-01', issue: false, title: 'Sampel S-01', detail: 'Transaksi sampel pendukung dalam KKP (Faktur & Surat Jalan).' },
+      { id: 'S-02', issue: true, title: 'Sampel S-02 (INV-10485)', detail: 'Ditemukan catatan diskon Rp10 juta tanpa otorisasi.' },
+      { id: 'S-03', issue: true, title: 'Sampel S-03 (INV-10512)', detail: 'Faktur Rp210 juta tanpa Surat Jalan (penjualan prematur/fiktif).' },
+      { id: 'S-04', issue: false, title: 'Sampel S-04', detail: 'Transaksi sampel pendukung dalam KKP (Faktur & Surat Jalan).' },
+      { id: 'S-05', issue: true, title: 'Sampel S-05 (BL-7195)', detail: 'Surat jalan Rp130 juta belum dibuatkan faktur (unbilled shipment).' },
+      { id: 'S-06', issue: true, title: 'Sampel S-06 (INV-10555)', detail: 'Pengiriman Jan 2024 Rp175 juta dicatat di Des 2023 (cutoff).' }
+    ];
+
+    sampleLabels.forEach((s, i) => {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const sx = -6.7 + col * 2.2;
+      const sz = 1.6 + row * 2.8;
+      const texS = makePaperTexture(
+        s.issue ? '#fef2f2' : '#f8fafc',
+        s.id,
+        [
+          { text: 'Faktur & Surat Jalan' },
+          { text: s.issue ? 'PERLU VERIFIKASI' : 'Dokumen Sampel', highlight: s.issue }
+        ],
+        s.issue ? '#b91c1c' : '#475569'
+      );
+      const card = createDocMesh(1.85, 0.14, 2.2, texS, sx, 0.15, sz, 0);
+      registerInteractive(card, {
+        badge: s.issue ? 'Sampel Bermasalah' : 'Sampel KKP',
+        badgeClass: s.issue ? 'badge-alert' : 'badge-info',
+        title: s.title,
+        desc: s.detail,
+        items: s.issue ? ['Diteruskan ke Zona 3 (Lampu Merah/Peringatan).'] : ['Bagian dari 6 sampel TOC & STOT pada KKP.']
+      });
+    });
+
+    // === 7. ZONA 3: BUKTI & TEMUAN AUDIT (x = 4.5) ===
+    const findingsData = [
+      {
+        x: 2.7, z: -3.2,
+        code: 'S-02 / INV-10485',
+        lines: [{ text: 'Diskon Penjualan:' }, { text: 'Rp10 Juta', highlight: true }, { text: 'Tanpa Otorisasi' }],
+        stamp: 'TANPA OTORISASI',
+        desc: 'Catatan diskon sebesar Rp10 juta diberikan tanpa persetujuan/otorisasi pejabat berwenang.'
+      },
+      {
+        x: 6.3, z: -3.2,
+        code: 'S-03 / INV-10512',
+        lines: [{ text: 'Faktur: Rp210 Juta', highlight: true }, { text: 'Surat Jalan: KOSONG' }, { text: 'Indikasi Prematur/Fiktif' }],
+        stamp: 'TANPA SURAT JALAN',
+        desc: 'Faktur penjualan senilai Rp210 juta tercatat tanpa bukti pengiriman barang (Surat Jalan).'
+      },
+      {
+        x: 2.7, z: 2.8,
+        code: 'S-05 / BL-7195',
+        lines: [{ text: 'Surat Jalan Terkirim' }, { text: 'Nilai: Rp130 Juta', highlight: true }, { text: 'Faktur: BELUM DIBUAT' }],
+        stamp: 'UNBILLED SHIPMENT',
+        desc: 'Barang telah dikirim dengan Surat Jalan senilai Rp130 juta, namun belum diterbitkan fakturnya.'
+      },
+      {
+        x: 6.3, z: 2.8,
+        code: 'S-06 / INV-10555',
+        lines: [{ text: 'Kirim: Jan 2024' }, { text: 'Catat: Des 2023', highlight: true }, { text: 'Nilai: Rp175 Juta' }],
+        stamp: 'MASALAH CUTOFF',
+        desc: 'Pengiriman Januari 2024 senilai Rp175 juta sudah diakui pada periode Desember 2023.'
+      }
+    ];
+
+    const beacons = [];
+    findingsData.forEach((f) => {
+      const texF = makePaperTexture('#fff1f2', f.code, f.lines, '#991b1b', f.stamp);
+      const docF = createDocMesh(3.0, 0.2, 4.0, texF, f.x, 0.18, f.z, 0);
+      registerInteractive(docF, {
+        badge: 'Zona 3 — Temuan Audit',
+        badgeClass: 'badge-alert',
+        title: f.code,
+        desc: f.desc,
+        items: [`Stempel Peringatan: ${f.stamp}`, 'Menjadi dasar penyusunan Jurnal Penyesuaian (AJE) di Zona 4.']
+      });
+
+      // Red warning beacon light
+      const beaconGeo = new THREE.CylinderGeometry(0.18, 0.24, 0.35, 16);
+      const beaconMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0xdc2626,
+        emissiveIntensity: 1.5
+      });
+      const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+      beacon.position.set(f.x + 1.1, 0.45, f.z - 1.6);
+      scene.add(beacon);
+      beacons.push(beacon);
+    });
+
+    // === 8. ZONA 4: JURNAL PENYESUAIAN & OUTPUT (x = 13.5) ===
+    const texAJE = makePaperTexture('#f8fafc', 'JURNAL PENYESUAIAN', [
+      { text: 'AJE-01: Koreksi Penjualan', highlight: true },
+      { text: '  Nilai: Rp245 Juta' },
+      { text: 'AJE-02: Persediaan / HPP', highlight: true },
+      { text: '  Nilai: Rp33,75 Juta' },
+      { text: 'AJE-03: Piutang CV Mitra Sejati', highlight: true }
+    ], '#1e293b');
+    const ajeMesh = createDocMesh(3.6, 0.25, 4.6, texAJE, 13.5, 0.22, -2.8, -0.05);
+    registerInteractive(ajeMesh, {
+      badge: 'Zona 4 — Usulan Koreksi',
+      badgeClass: 'badge-final',
+      title: 'Jurnal Penyesuaian Audit (AJE)',
+      desc: 'Koreksi yang diusulkan KAP Reza & Rekan atas temuan di Zona 3.',
+      items: [
+        'AJE-01: Koreksi penjualan sebesar Rp245 juta.',
+        'AJE-02: Koreksi persediaan/HPP sebesar Rp33,75 juta.',
+        'AJE-03: Penghapusan/cadangan piutang CV Mitra Sejati.'
+      ]
+    });
+
+    const texReport = makePaperTexture('#fefce8', 'AUDIT FINDINGS REPORT', [
+      { text: 'KAP Reza & Rekan' },
+      { text: 'PT Logistik Nusantara Utama' },
+      { text: 'Penjualan Bersih per Audit:' },
+      { text: 'Rp18.255 Juta', highlight: true }
+    ], '#ca8a04');
+    const reportMesh = createDocMesh(3.8, 0.5, 4.8, texReport, 13.5, 0.34, 3.2, 0.04);
+    registerInteractive(reportMesh, {
+      badge: 'Zona 4 — Output Akhir',
+      badgeClass: 'badge-final',
+      title: 'Executive Audit Findings Report',
+      desc: 'Laporan hasil akhir audit siklus penjualan dan penagihan tahun buku 2023.',
+      items: [
+        'Saldo awal unaudited: Rp18.500 juta.',
+        'Setelah koreksi AJE-01 (Rp245 juta): Penjualan Bersih per audit menjadi Rp18.255 juta.'
+      ]
+    });
+
+    // === 9. RED EVIDENCE STRINGS ===
+    function addEvidenceString(points) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.045, 8, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0x7f1d1d,
+        emissiveIntensity: 0.6
+      });
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      scene.add(mesh);
+    }
+
+    // Z1 -> Z1 -> Z2 -> Z3 -> Z4
+    addEvidenceString([[-14.8, 0.7, -3.2], [-13.6, 1.3, -1.2], [-12.6, 0.6, 0.8]]);
+    addEvidenceString([[-12.6, 0.6, 0.8], [-13.5, 1.1, 2.5], [-14.3, 0.45, 4.2]]);
+    addEvidenceString([[-14.3, 0.45, 4.2], [-9.5, 1.8, 1.0], [-4.5, 0.4, -2.8]]);
+    addEvidenceString([[-4.5, 0.4, -2.8], [-0.5, 1.6, -3.0], [2.7, 0.4, -3.2]]);
+    addEvidenceString([[6.3, 0.4, -3.2], [9.8, 1.7, -3.0], [13.5, 0.45, -2.8]]);
+    addEvidenceString([[13.5, 0.45, -2.8], [13.5, 1.2, 0.2], [13.5, 0.65, 3.2]]);
+
+    // === 10. CAMERA PRESETS & INTERACTION ===
+    const cameraPresets = {
+      overview: {
+        pos: [0, 18, 26], target: [0, 0, 0],
+        badge: 'Overview Diorama', badgeClass: 'badge-info',
+        title: 'Alur Mundur Siklus Audit',
+        desc: 'Penelusuran mundur dari Laporan Keuangan (Rp18.500 juta) hingga Executive Audit Findings Report (Rp18.255 juta).',
+        items: ['Zona 1: Laporan Keuangan & Buku Besar', 'Zona 2: Meja KKP (S-01 s.d. S-06)', 'Zona 3: 4 Temuan Audit', 'Zona 4: AJE-01 s.d. AJE-03 & Output']
+      },
+      zona1: {
+        pos: [-13.5, 10, 11], target: [-13.5, 0, 0.5],
+        badge: 'Zona 1 — Titik Awal', badgeClass: 'badge-info',
+        title: 'Laporan Keuangan, Buku Besar & Pembantu',
+        desc: 'Auditor memulai penelusuran mundur dari saldo Penjualan Bersih awal sebesar Rp18.500 juta.',
+        items: ['Laporan Keuangan → Buku Besar → Buku Pembantu (Sub-Ledger).', 'Menentukan populasi faktur penjualan untuk diuji di KKP.']
+      },
+      zona2: {
+        pos: [-4.5, 10, 11], target: [-4.5, 0, 0.5],
+        badge: 'Zona 2 — Meja Pemeriksaan', badgeClass: 'badge-info',
+        title: 'Meja Pemeriksaan KKP (TOC & STOT)',
+        desc: 'Kertas Kerja Pemeriksaan membedah 6 sampel transaksi penjualan (S-01 hingga S-06).',
+        items: ['Dokumen pendukung: Faktur Penjualan & Surat Jalan (Bill of Lading).', '4 sampel (S-02, S-03, S-05, S-06) menunjukkan anomali.']
+      },
+      zona3: {
+        pos: [4.5, 10, 11], target: [4.5, 0, 0],
+        badge: 'Zona 3 — Lampu Merah', badgeClass: 'badge-alert',
+        title: 'Bukti & Temuan Audit',
+        desc: 'Empat temuan spesifik yang disorot lampu peringatan merah:',
+        items: [
+          'S-02 (INV-10485): Diskon Rp10 juta tanpa otorisasi.',
+          'S-03 (INV-10512): Faktur Rp210 juta tanpa Surat Jalan.',
+          'S-05 (BL-7195): Unbilled shipment Rp130 juta.',
+          'S-06 (INV-10555): Cutoff Jan 2024 Rp175 juta dicatat Des 2023.'
+        ]
+      },
+      zona4: {
+        pos: [13.5, 10, 11], target: [13.5, 0, 0.2],
+        badge: 'Zona 4 — Zona Akhir', badgeClass: 'badge-final',
+        title: 'Jurnal Penyesuaian & Output Laporan',
+        desc: 'Usulan AJE dirangkum menuju Executive Audit Findings Report oleh KAP Reza & Rekan.',
+        items: [
+          'AJE-01: Koreksi penjualan Rp245 juta.',
+          'AJE-02: Koreksi persediaan/HPP Rp33,75 juta.',
+          'AJE-03: Penghapusan/cadangan piutang CV Mitra Sejati.',
+          'Penjualan Bersih per audit: Rp18.255 juta.'
+        ]
+      }
+    };
+
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function updatePanel(data) {
+      const badge = document.getElementById('panel-badge');
+      badge.textContent = data.badge;
+      badge.className = 'badge ' + data.badgeClass;
+      document.getElementById('panel-title').textContent = data.title;
+      document.getElementById('panel-desc').textContent = data.desc;
+      const list = document.getElementById('panel-list');
+      list.innerHTML = '';
+      data.items.forEach(txt => {
+        const li = document.createElement('li');
+        li.textContent = txt;
+        list.appendChild(li);
+      });
+    }
+
+    window.focusZone = function(zoneKey, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const preset = cameraPresets[zoneKey];
+      targetCamPos = new THREE.Vector3(...preset.pos);
+      targetLookAt = new THREE.Vector3(...preset.target);
+      updatePanel(preset);
+    };
+
+    // Raycaster for clicking 3D documents
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 5) return; // Ignore drag/orbit
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects);
+      if (hits.length > 0) {
+        updatePanel(hits[0].object.userData);
+      }
+    });
+
+    // === 11. ANIMATION LOOP ===
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Pulse red warning beacons
+      beacons.forEach((b, i) => {
+        b.material.emissiveIntensity = 1.0 + Math.sin(t * 4 + i) * 0.6;
+      });
+
+      // Smooth camera transition
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, 0.08);
+        controls.target.lerp(targetLookAt, 0.08);
+        if (camera.position.distanceTo(targetCamPos) < 0.05) {
+          targetCamPos = null;
+          targetLookAt = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
